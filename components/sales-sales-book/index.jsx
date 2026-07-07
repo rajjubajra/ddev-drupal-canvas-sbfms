@@ -34,7 +34,7 @@ export default function sales_sales_book(){
     setJournalEntryNodeId(null);
 
     // First get the purchase nid from UUID
-    fetch(`${window.location.origin}/jsonapi/node/sales_book/${uuidParam}`)
+    fetch(`${window.location.origin}/jsonapi/node/invoice/${uuidParam}`)
       .then(res => res.json())
       .then(purchaseData => {
         const purchaseNid = purchaseData?.data?.attributes?.drupal_internal__nid;
@@ -48,7 +48,7 @@ export default function sales_sales_book(){
           .then(res => res.json())
           .then(result => {
             if (result?.data?.length > 0) {
-              setJournalEntryNodeId(result.data[0].attributes.drupal_internal__nid);
+              setJournalEntryNodeId(result.data[0]?.drupal_internal__nid);
             }
             setIsCheckingJournal(false);
           });
@@ -152,8 +152,8 @@ export default function sales_sales_book(){
               client.getCollection(type, options)
           );
     
-      console.log('purchase Book: ',data, 'Error:', error, 'Loading', isLoading);
-      console.log( 'purchase book', JSON.stringify(data, null, 2));
+      console.log('Sales Book: ',data, 'Error:', error, 'Loading', isLoading);
+      console.log( 'Sales Book JSON: ', JSON.stringify(data, null, 2));
 
 
 
@@ -297,24 +297,27 @@ export default function sales_sales_book(){
                 </div>  
                 */}
 
-                <div>
+                <div className='border-l border-slate-300 font-bold'>
                   {/** JOURNAL ENTRY BUTTON  */}      
-    <div className='py-2 my-2 border-b border-slate-300'>             
-              {/* Journal Entry Post Button */}
-              <div className='py-2'>
-                {isCheckingJournal ? (
-                  <button className='cursor-wait px-4 py-2 border bg-slate-400 text-white' disabled>
-                    Checking...
-                  </button>
-                ) : journalEntryNodeId ? (
-                  
-                 <a href={`/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`}>View Invoice</a>
-                ) : (
-                  <a href={`/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`}>Post Journal entry</a>
-                )}
-              </div>
-      </div>
-          
+                  <div className='mx-2 px-2'>             
+                      {/* Journal Entry Post Button */}
+                      <div>
+                        {isCheckingJournal ? (
+
+                            <button className='cursor-wait px-4 py-2 border bg-slate-400 text-white' disabled>
+                                  Checking...
+                            </button>
+                            
+                          ) : journalEntryNodeId ? (
+                                
+                            <a href={`/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`}>View Invoice</a>
+
+                          ) : (
+                            
+                            <a href={`/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`}>Post Journal entry</a>
+                        )}
+                      </div>
+                  </div>
                 </div>
                             
               </div>              

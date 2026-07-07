@@ -21,7 +21,7 @@ export default function sales_sales_book() {
         setIsCheckingJournal(true);
         setJournalEntryNodeId(null);
         // First get the purchase nid from UUID
-        fetch(`${window.location.origin}/jsonapi/node/sales_book/${uuidParam}`).then((res)=>res.json()).then((purchaseData)=>{
+        fetch(`${window.location.origin}/jsonapi/node/invoice/${uuidParam}`).then((res)=>res.json()).then((purchaseData)=>{
             var _purchaseData_data_attributes, _purchaseData_data;
             const purchaseNid = purchaseData === null || purchaseData === void 0 ? void 0 : (_purchaseData_data = purchaseData.data) === null || _purchaseData_data === void 0 ? void 0 : (_purchaseData_data_attributes = _purchaseData_data.attributes) === null || _purchaseData_data_attributes === void 0 ? void 0 : _purchaseData_data_attributes.drupal_internal__nid;
             if (!purchaseNid) {
@@ -32,7 +32,8 @@ export default function sales_sales_book() {
             return fetch(`/jsonapi/node/acc_journal_entry?filter[field_purchase_sale_reference_id]=${'sales' + ' ' + String(uuidParam)}`).then((res)=>res.json()).then((result)=>{
                 var _result_data;
                 if ((result === null || result === void 0 ? void 0 : (_result_data = result.data) === null || _result_data === void 0 ? void 0 : _result_data.length) > 0) {
-                    setJournalEntryNodeId(result.data[0].attributes.drupal_internal__nid);
+                    var _result_data_;
+                    setJournalEntryNodeId((_result_data_ = result.data[0]) === null || _result_data_ === void 0 ? void 0 : _result_data_.drupal_internal__nid);
                 }
                 setIsCheckingJournal(false);
             });
@@ -101,8 +102,8 @@ export default function sales_sales_book() {
             queryString: params.getQueryString()
         }
     ], ([type, , , , options])=>client.getCollection(type, options));
-    console.log('purchase Book: ', data, 'Error:', error, 'Loading', isLoading);
-    console.log('purchase book', JSON.stringify(data, null, 2));
+    console.log('Sales Book: ', data, 'Error:', error, 'Loading', isLoading);
+    console.log('Sales Book JSON: ', JSON.stringify(data, null, 2));
     if (isLoading) return /*#__PURE__*/ _jsx("div", {
         children: "Loading...."
     });
@@ -274,16 +275,16 @@ export default function sales_sales_book() {
                                         })
                                     }),
                                     /*#__PURE__*/ _jsx("div", {
+                                        className: "border-l border-slate-300 font-bold",
                                         children: /*#__PURE__*/ _jsx("div", {
-                                            className: "py-2 my-2 border-b border-slate-300",
+                                            className: "mx-2 px-2",
                                             children: /*#__PURE__*/ _jsx("div", {
-                                                className: "py-2",
                                                 children: isCheckingJournal ? /*#__PURE__*/ _jsx("button", {
                                                     className: "cursor-wait px-4 py-2 border bg-slate-400 text-white",
                                                     disabled: true,
                                                     children: "Checking..."
                                                 }) : journalEntryNodeId ? /*#__PURE__*/ _jsx("a", {
-                                                    href: `/sales-invoice-copy/?nodeId=${item.drupal_internal__nid}`,
+                                                    href: `/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`,
                                                     children: "View Invoice"
                                                 }) : /*#__PURE__*/ _jsx("a", {
                                                     href: `/invoice-post-journal/?nodeId=${item.drupal_internal__nid}`,

@@ -39,40 +39,7 @@ import AmountTotal from '@/components/utl-amount-total';
 import Amount from '@/components/utl-amount';
 const client = new JsonApiClient();
 export default function sales_invoice_copy() {
-    var _data__field_customer_id_field_phone_number, _data__field_sales_invoice_items, _data_, _data__field_notes, _data_1;
-    /**--------------------------------------------------------------------------------------------
-  * Extract UUID from URL query parameters and fetch the corresponding purchase data via JSON:API.
-  * Then display the purchase details and provide a button to post a journal entry for the purchase.
-  -------------------------------------------------------------------------------------------*/ const [uuid, setUuid] = useState(null);
-    const [journalEntryNodeId, setJournalEntryNodeId] = useState(null);
-    const [isCheckingJournal, setIsCheckingJournal] = useState(false);
-    // Function to check for existing journal entry
-    const checkJournalEntry = (uuidParam)=>{
-        console.log('Checking journal entry for UUID:', uuidParam);
-        if (!uuidParam) return;
-        setIsCheckingJournal(true);
-        setJournalEntryNodeId(null);
-        // First get the purchase nid from UUID
-        fetch(`${window.location.origin}/jsonapi/node/sales_book/${uuidParam}`).then((res)=>res.json()).then((purchaseData)=>{
-            var _purchaseData_data_attributes, _purchaseData_data;
-            const purchaseNid = purchaseData === null || purchaseData === void 0 ? void 0 : (_purchaseData_data = purchaseData.data) === null || _purchaseData_data === void 0 ? void 0 : (_purchaseData_data_attributes = _purchaseData_data.attributes) === null || _purchaseData_data_attributes === void 0 ? void 0 : _purchaseData_data_attributes.drupal_internal__nid;
-            if (!purchaseNid) {
-                setIsCheckingJournal(false);
-                return;
-            }
-            // Then check if journal entry exists
-            return fetch(`/jsonapi/node/acc_journal_entry?filter[field_purchase_sale_reference_id]=${'sales' + ' ' + String(uuidParam)}`).then((res)=>res.json()).then((result)=>{
-                var _result_data;
-                if ((result === null || result === void 0 ? void 0 : (_result_data = result.data) === null || _result_data === void 0 ? void 0 : _result_data.length) > 0) {
-                    setJournalEntryNodeId(result.data[0].attributes.drupal_internal__nid);
-                }
-                setIsCheckingJournal(false);
-            });
-        }).catch((err)=>{
-            console.error('Error checking journal entry:', err);
-            setIsCheckingJournal(false);
-        });
-    };
+    var _data_, _data__field_customer_id_field_phone_number, _data__field_sales_invoice_items, _data_1, _data__field_notes, _data_2;
     /**----------------------------------------------------------------
  *  UUID FROM THE SALES LIST
  ------------------------------------------------------------------*/ const [nodeId, setNodeId] = useState('');
@@ -82,6 +49,52 @@ export default function sales_invoice_copy() {
         console.log('Node Id : ', id);
         setNodeId(id);
     }, []);
+    /**--------------------------------------------------------------------------------------------
+  * Extract UUID from URL query parameters and fetch the corresponding purchase data via JSON:API.
+  * Then display the purchase details and provide a button to post a journal entry for the purchase.
+  -------------------------------------------------------------------------------------------*/ const [uuid, setUuid] = useState(null);
+    const [journalEntryNodeId, setJournalEntryNodeId] = useState(null);
+    const [isCheckingJournal, setIsCheckingJournal] = useState(false);
+    const [journalEntry, setJournalEntry] = useState(null);
+    // Function to check for existing journal entry
+    const checkJournalEntry = (uuidParam)=>{
+        console.log('Checking journal entry for UUID:', uuidParam);
+        if (!uuidParam) return;
+        setIsCheckingJournal(true);
+        setJournalEntryNodeId(null);
+        // First get the purchase nid from UUID
+        fetch(`${window.location.origin}/jsonapi/node/sales_book/${uuidParam}`).then((res)=>res.json()).then((purchaseData)=>{
+            var _purchaseData_data;
+            console.log('Purchase data:', purchaseData);
+            const purchaseNid = purchaseData === null || purchaseData === void 0 ? void 0 : (_purchaseData_data = purchaseData.data) === null || _purchaseData_data === void 0 ? void 0 : _purchaseData_data.drupal_internal__nid;
+            if (!purchaseNid) {
+                setIsCheckingJournal(false);
+                return;
+            }
+            // Then check if journal entry exists
+            return fetch(`${window.location.origin}/jsonapi/node/acc_journal_entry`).then((res)=>res.json()).then((result)=>{
+                setJournalEntry(result);
+            });
+            // Then check if journal entry exists
+            return fetch(`/jsonapi/node/acc_journal_entry?filter[field_purchase_sale_reference_id]=${'sales' + ' ' + String(uuidParam)}`).then((res)=>res.json()).then((result)=>{
+                var _result_data;
+                if ((result === null || result === void 0 ? void 0 : (_result_data = result.data) === null || _result_data === void 0 ? void 0 : _result_data.length) > 0) {
+                    var _result_data_;
+                    console.log('Existing journal entry found:', result.data[0]);
+                    setJournalEntryNodeId((_result_data_ = result.data[0]) === null || _result_data_ === void 0 ? void 0 : _result_data_.drupal_internal__nid);
+                }
+                setIsCheckingJournal(false);
+            });
+        }).catch((err)=>{
+            console.error('Error checking journal entry:', err);
+            setIsCheckingJournal(false);
+        });
+    };
+    useEffect(()=>{
+        nodeId && checkJournalEntry(nodeId);
+    }, [
+        nodeId
+    ]);
     /**----------------------------------------------------------------------
  * FETCH data for invoice copy from content type 'invoice'
  ------------------------------------------------------------------------*/ const { data, error, isLoading } = useSWR([
@@ -94,7 +107,7 @@ export default function sales_invoice_copy() {
             .getQueryString()
         }
     ], ([type, options])=>client.getCollection(type, options));
-    console.log('DATA', data, error, isLoading);
+    console.log('DATA', data, data && ((_data_ = data[0]) === null || _data_ === void 0 ? void 0 : _data_.id), error, isLoading);
     // Get CSRF token
     function getCsrfToken() {
         return _async_to_generator(function*() {
@@ -118,29 +131,35 @@ export default function sales_invoice_copy() {
     /**
  * Create Journal Entries (Drupal fields aligned)
  * this function is generated by chatgpt
-    */ function postJournalEntryForInvoice(invoiceId) {
+    */ function postJournalEntryForInvoice(invoiceId, productItems) {
         return _async_to_generator(function*() {
+            console.log('submitted', invoiceId, productItems);
             if (cashsale === null) {
                 alert('Please select Cash Sale or Credit Sale before posting journal entry.');
                 return;
             }
             try {
-                var _productItems_;
+                var _productItems_, _data2_data_attributes, _data2_data, _data2;
                 const token = yield getCsrfToken();
                 const today = new Date().toISOString().split('T')[0];
+                console.log('running try');
                 // ✅ Calculate totals
-                const totalAmount = productItems.reduce((sum, item)=>sum + item.price * item.quantity, 0);
+                const totalAmount = productItems.reduce((sum, item)=>sum + item.field_product_unit_price * item.field_product_quantity_units, 0);
+                console.log('total Amount: ', totalAmount);
                 // (Optional) If you have cost field
-                const totalCOGS = productItems.reduce((sum, item)=>sum + (item.cost_price || 0) * item.quantity, 0);
-                const refString = `${invoiceId}-${today}`;
+                /**
+    const totalCOGS = productItems.reduce(
+      (sum, item) => sum + ((item.cost_price || 0) * item.quantity)
+      ,0);
+    **/ const refString = `${invoiceId}-${today}`;
                 // Get nodeId from the first product item
-                const nodeId = (_productItems_ = productItems[0]) === null || _productItems_ === void 0 ? void 0 : _productItems_.nodeId;
+                const nodeId = (_productItems_ = productItems[0]) === null || _productItems_ === void 0 ? void 0 : _productItems_.drupal_internal__nid;
                 // Only create journal entries if we have a valid nodeId
                 if (!nodeId) {
                     console.warn('No nodeId available for journal entries');
                     return;
                 }
-                console.log('total Amount', totalAmount, 'total COGS', totalCOGS, 'node id', nodeId, 'refString', refString);
+                console.log('total Amount', totalAmount, 'node id', nodeId, 'refString', refString);
                 // -------- Revenue Entry --------
                 const revenueEntry = {
                     data: {
@@ -182,7 +201,7 @@ export default function sales_invoice_copy() {
                         type: 'node--acc_journal_entry',
                         attributes: {
                             title: `COGS - ${invoiceId}`,
-                            field_amount: totalCOGS,
+                            field_amount: totalAmount,
                             field_date: today,
                             field_purchase_sale_reference_id: nodeId,
                             field_purchase_sale_reference_ty: 'invoice',
@@ -225,7 +244,7 @@ export default function sales_invoice_copy() {
                 const data1 = yield res1.json();
                 console.log('Revenue entry response:', data1);
                 // -------- POST COGS --------
-                if (totalCOGS > 0) {
+                if (totalAmount > 0) {
                     const res2 = yield fetch('/jsonapi/node/acc_journal_entry', {
                         method: 'POST',
                         headers: {
@@ -236,20 +255,21 @@ export default function sales_invoice_copy() {
                         credentials: 'include',
                         body: JSON.stringify(cogsEntry)
                     });
-                    const data2 = yield res2.json();
-                    console.log('COGS entry response:', data2);
+                    const data21 = yield res2.json();
+                    console.log('COGS entry response:', data21);
                 }
-            // ✅ Redirect commented out - can be enabled if needed
-            /** 
-    if (data2?.data?.attributes?.drupal_internal__nid) {
-      window.location.href = `/acc-journal-entry?nodeId=${data1.data.attributes.drupal_internal__nid},${data2.data.attributes.drupal_internal__nid}`;
-    }
-    */ } catch (err) {
+                // ✅ Redirect commented out - can be enabled if needed
+                if ((_data2 = data2) === null || _data2 === void 0 ? void 0 : (_data2_data = _data2.data) === null || _data2_data === void 0 ? void 0 : (_data2_data_attributes = _data2_data.attributes) === null || _data2_data_attributes === void 0 ? void 0 : _data2_data_attributes.drupal_internal__nid) {
+                    window.location.href = `/acc-journal-entry?nodeId=${data1.data.attributes.drupal_internal__nid},${data2.data.attributes.drupal_internal__nid}`;
+                }
+            } catch (err) {
                 console.error('Journal error:', err);
                 throw err;
             }
         })();
     }
+    console.log('Journal Entry Node ID:', journalEntryNodeId, 'isCheckingJournal:', isCheckingJournal);
+    console.log('Journal Entry Data:', journalEntry);
     if (error) return /*#__PURE__*/ _jsx("div", {
         children: "Loading error..."
     });
@@ -409,7 +429,7 @@ export default function sales_invoice_copy() {
                                     /*#__PURE__*/ _jsx("div", {
                                         className: "w-32 text-lg text-right",
                                         children: /*#__PURE__*/ _jsx(AmountTotal, {
-                                            amt: (_data_ = data[0]) === null || _data_ === void 0 ? void 0 : _data_.field_total_amount
+                                            amt: (_data_1 = data[0]) === null || _data_1 === void 0 ? void 0 : _data_1.field_total_amount
                                         })
                                     })
                                 ]
@@ -424,7 +444,7 @@ export default function sales_invoice_copy() {
                             }),
                             /*#__PURE__*/ _jsx("div", {
                                 children: /*#__PURE__*/ _jsx(FormattedText, {
-                                    children: data[0] ? (_data_1 = data[0]) === null || _data_1 === void 0 ? void 0 : (_data__field_notes = _data_1.field_notes) === null || _data__field_notes === void 0 ? void 0 : _data__field_notes.value : '---'
+                                    children: data[0] ? (_data_2 = data[0]) === null || _data_2 === void 0 ? void 0 : (_data__field_notes = _data_2.field_notes) === null || _data__field_notes === void 0 ? void 0 : _data__field_notes.value : '---'
                                 })
                             })
                         ]
@@ -460,9 +480,12 @@ export default function sales_invoice_copy() {
                             className: "cursor-pointer px-4 py-2 border bg-blue-500 text-white",
                             onClick: ()=>window.location.href = `/acc-journal-entry?nodeId=${journalEntryNodeId}`,
                             children: "Go to Journal Entry"
-                        }) : /*#__PURE__*/ _jsx("button", {
+                        }) : data && /*#__PURE__*/ _jsx("button", {
                             className: "cursor-pointer px-4 py-2 border bg-slate-600 text-white",
-                            onClick: ()=>postJournalForInvoice(data === null || data === void 0 ? void 0 : data.data),
+                            onClick: ()=>{
+                                var _data_;
+                                return postJournalEntryForInvoice(data[0].id, (_data_ = data[0]) === null || _data_ === void 0 ? void 0 : _data_.field_sales_invoice_items);
+                            },
                             children: "Post Journal Entry"
                         })
                     })
